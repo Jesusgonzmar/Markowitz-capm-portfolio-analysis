@@ -14,3 +14,12 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# LaTeX build files (report/main.pdf is kept)
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.toc
+report/*.synctex.gz
