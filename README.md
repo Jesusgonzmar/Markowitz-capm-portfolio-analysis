@@ -2,12 +2,15 @@
 
 **Case study:** *Manuela's new responsibilities and her investment decision in the capital markets*
 
+[![CI](https://github.com/Jesusgonzmar/markowitz-capm-portfolio-analysis/actions/workflows/ci.yml/badge.svg)](https://github.com/Jesusgonzmar/markowitz-capm-portfolio-analysis/actions/workflows/ci.yml)
 ![Excel](https://img.shields.io/badge/Excel-Solver-217346?logo=microsoftexcel&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-scipy%20%7C%20pandas-3776AB?logo=python&logoColor=white)
 ![Finance](https://img.shields.io/badge/Quantitative-finance-0B5394)
 ![Markowitz](https://img.shields.io/badge/Theory-Markowitz-6A5ACD)
 ![CAPM](https://img.shields.io/badge/Model-CAPM-C0392B)
 ![Licence](https://img.shields.io/badge/licence-MIT-green)
+
+A full report (PDF) is in [`report/main.pdf`](report/main.pdf).
 
 An investment analysis of **Apple (AAPL)**, **Microsoft (MSFT)** and **Amazon (AMZN)** against the **S&P 500**: historical risk and return, the minimum-variance portfolio and the Markowitz efficient frontier, the CAPM and Security Market Line, the Capital Market Line, and a 10-year wealth projection. The model is solved in Excel (with Solver) and replicated in Python, which also checks every figure against the workbook.
 
@@ -167,11 +170,16 @@ That is, a future value of **USD 8,196,024.31**.
 .
 ├── README.md
 ├── LICENSE
-├── requirements.txt
+├── CHANGELOG.md · CITATION.cff · SECURITY.md · CONTRIBUTING.md
+├── requirements.txt · requirements-dev.txt · pyproject.toml · Makefile
 ├── excel/
 │   └── Datos-Caso-Final.xlsx        # solved workbook (source of the data and results)
 ├── src/
-│   └── portfolio_analysis.py        # replicates every Excel calculation in Python
+│   ├── portfolio_analysis.py        # replicates every Excel calculation in Python
+│   └── export_report_tables.py      # turns data/*.csv into LaTeX tables and macros
+├── tests/                           # pytest suite (12 tests)
+├── report/                          # British English LaTeX report (main.tex, main.pdf)
+├── .github/                         # CI, Dependabot, issue and PR templates
 ├── data/                            # results exported by the script (CSV)
 │   ├── asset_results.csv
 │   ├── annual_covariance_matrix.csv
@@ -225,6 +233,18 @@ The script reads prices and parameters (risk-free rate, betas, capital, horizon 
 ## Verification
 
 When it finishes, the script compares 63 values with the cells Excel had already calculated (returns, volatilities, covariance matrix, weights, CAPM, Sharpe ratio, 50/50 portfolio, future value and the 13 frontier points). The maximum absolute difference is **4 × 10⁻⁷**, due to the optimisers' tolerance. The detail is in [`data/excel_vs_python_verification.csv`](data/excel_vs_python_verification.csv).
+
+## Tests and report
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .                       # lint
+pytest                             # 12 tests, including the Excel reconciliation
+python src/export_report_tables.py # regenerate report tables from data/*.csv
+cd report && latexmk -pdf main.tex # rebuild the PDF
+```
+
+Continuous integration runs the same steps on every push and uploads the compiled report as a build artefact.
 
 ## Limitations
 

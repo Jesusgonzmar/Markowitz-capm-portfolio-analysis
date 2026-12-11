@@ -1,0 +1,162 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+% Numbers quoted in the text are generated from data/*.csv (src/export_report_tables.py).
+\input{numbers.tex}
+\graphicspath{{../images/}}
+
+\newcommand{\authorname}{Jesusgonzmar}
+\newcommand{\repourl}{https://github.com/Jesusgonzmar/markowitz-capm-portfolio-analysis}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Markowitz and CAPM: AAPL, MSFT and AMZN}
+\fancyhead[R]{\small\authorname}
+\fancyfoot[C]{\thepage}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+
+\newcommand{\gentable}[3]{%
+  \begin{table}[htbp]\centering\small
+  \input{tables/#1.tex}
+  \caption{#2}\label{#3}
+  \end{table}}
+
+\title{\textbf{Portfolio Optimisation with Markowitz and the CAPM:\\Apple, Microsoft and Amazon against the S\&P~500}}
+\author{\authorname}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+This report analyses Apple (AAPL), Microsoft (MSFT) and Amazon (AMZN) against the S\&P~500 using 504 daily returns
+from 3~September 2019 to 1~September 2021. It estimates annualised risk and return, finds the long-only
+minimum-variance portfolio (\gmvAAPL{} AAPL, \gmvMSFT{} MSFT, \gmvAMZN{} AMZN; volatility \gmvVol{}), traces a 13-point efficient frontier,
+compares historical returns with the Capital Asset Pricing Model (CAPM), and projects USD~2{,}000{,}000 over ten years on the Capital Market
+Line. The model was solved in Excel with Solver and replicated in Python; \nChecks{} values agree with the workbook to within
+$\maxDiff$. The sample is short and covers the 2020 crash and rebound, so the results describe that window and are not forecasts.
+\end{abstract}
+
+\section{Introduction}
+The case study asks how Manuela should invest a family capital of USD~2{,}000{,}000 over ten years. The analysis proceeds in four
+phases: individual risk and return (A), Markowitz portfolio theory (B), the CAPM and the Security Market Line (C), and the Capital
+Market Line with a ten-year projection (D). The code, data and workbook are available at \url{\repourl}. This is an academic exercise
+and not financial advice.
+
+\section{Data and assumptions}
+Prices are daily closes from Yahoo Finance: 505 prices give 504 arithmetic returns $R_t=P_t/P_{t-1}-1$, annualised with 252 trading days.
+The risk-free rate is $R_f=1.31\%$ (10-year US Treasury, 1~September 2021). The betas used by the workbook are 1.15 (AAPL), 1.12 (MSFT),
+0.72 (AMZN) and 1.00 (S\&P~500). Weights are constrained by $\sum_i w_i=1$ and $w_i\ge 0$, so short selling is not allowed.
+
+\section{Phase A: individual risk and return}
+The annual return compounds the daily arithmetic mean, and annual volatility scales the daily sample standard deviation:
+\begin{equation}
+E(R_{\text{annual}})=\bigl(1+\overline{R}_{\text{daily}}\bigr)^{252}-1,\qquad \sigma_{\text{annual}}=\sigma_{\text{daily}}\sqrt{252}.
+\end{equation}
+AAPL has the highest historical return (\aaplRet{}, volatility \aaplVol{}); AMZN has the lowest volatility of the three stocks
+(\amznVol{}, return \amznRet{}). The S\&P~500 returned \spxRet{} with volatility \spxVol{}.
+
+\gentable{assets}{Daily and annualised risk and return.}{tab:assets}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\linewidth]{01_risk_return.png}
+\caption{Annual volatility against annual return.}\label{fig:rr}
+\end{figure}
+
+\section{Phase B: Markowitz portfolio theory}
+The annualised variance--covariance matrix is $\Sigma=252\,\mathrm{Cov}_{\text{daily}}$ (Table~\ref{tab:cov}). For weights $w$,
+\begin{equation}
+E(R_p)=\sum_i w_iE(R_i),\qquad \sigma_p=\sqrt{w^{\top}\Sigma w}.
+\end{equation}
+\gentable{covariance}{Annualised variance--covariance matrix.}{tab:cov}
+
+The minimum-variance portfolio solves $\min_w\sqrt{w^{\top}\Sigma w}$ subject to $\sum_i w_i=1$ and $w_i\ge 0$. It holds \gmvAAPL{} AAPL,
+\gmvMSFT{} MSFT and \gmvAMZN{} AMZN, with a return of \gmvRet{} and a volatility of \gmvVol{}. This is lower than the volatility of any single
+stock, including AMZN (\amznVol{}), and its return is higher than AMZN's (\amznRet{}); holding AMZN alone is therefore dominated.
+
+The efficient frontier has 13 points. For each target return $\mu^{*}$ between the return of 100\% AMZN and that of 100\% AAPL, risk is minimised
+under the extra constraint $w^{\top}E(R)=\mu^{*}$ (four equal steps up to the vertex and eight from it). Points 1 to 4 lie below the vertex: for each
+there is a portfolio with less risk and more return, so they form the inefficient branch.
+
+\gentable{frontier}{The 13 frontier portfolios.}{tab:frontier}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\linewidth]{02_efficient_frontier.png}
+\caption{Efficient frontier, with the inefficient branch shown separately.}\label{fig:frontier}
+\end{figure}
+
+\section{Phase C: CAPM and the Security Market Line}
+\begin{equation}
+E(R_i)=R_f+\beta_i\bigl(E(R_m)-R_f\bigr),\qquad E(R_m)=\spxRet{}.
+\end{equation}
+The required returns lie between \capmLow{} and \capmHigh{} for the three stocks, and each stock's historical return exceeds its CAPM return by
+\gapLow{} to \gapHigh{} percentage points (Table~\ref{tab:capm}). This reflects an exceptionally favourable period for these stocks rather
+than a return that should be expected to persist.
+
+\gentable{capm}{CAPM and historical returns.}{tab:capm}
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.8\linewidth]{03_sml_capm.png}
+\caption{Security Market Line and the historical position of each asset.}\label{fig:sml}
+\end{figure}
+
+\section{Phase D: Capital Market Line and projection}
+The market Sharpe ratio, the slope of the Capital Market Line, is
+\begin{equation}
+SR_m=\frac{R_m-R_f}{\sigma_m}=\sharpe{}.
+\end{equation}
+A portfolio of 50\% S\&P~500 and 50\% risk-free asset returns $0.5R_f+0.5R_m=\mixRet{}$. Its risk follows from the line,
+$\sigma_p=(E(R_p)-R_f)/SR_m=\mixVol{}$, which equals $0.5\sigma_m$ because the risk-free asset has no volatility. Compounding USD~2{,}000{,}000
+for ten years at that return gives
+\begin{equation}
+FV=2{,}000{,}000\times(1+E(R_p))^{10}=\text{USD }\fv{},
+\end{equation}
+about \fvMultiple{} times the initial capital. This figure applies for a decade the return of a market that rose \spxRet{} a year in a two-year
+window, so it is an optimistic scenario and not a forecast.
+
+\section{Verification against Excel}
+After optimisation, the Python script compares \nChecks{} results with the cells Excel had already calculated: returns, volatilities, the covariance
+matrix, weights, CAPM returns, the Sharpe ratio, the 50/50 portfolio, the future value and the 13 frontier points. The largest absolute difference is
+$\maxDiff$, attributable to the tolerance of the optimisers. The automated test suite repeats this reconciliation on every push.
+
+\section{Conclusions}
+\begin{enumerate}
+\item Diversification reduces risk: the minimum-variance portfolio (\gmvVol{}) is less volatile than any of the three stocks.
+\item The efficient frontier runs from the vertex to 100\% AAPL; MSFT on its own lies below it.
+\item More return requires more risk, so the choice of point depends on Manuela's risk tolerance and not on a single ``best'' portfolio.
+\item The CAPM is far more conservative than history: required returns of \capmLow{} to \capmHigh{} against much higher realised returns.
+\item The mixed portfolio (50\% market, 50\% risk-free) has less than half the volatility of any stock, at a return of \mixRet{}.
+\item The ten-year projection is very sensitive to the return assumption and should be read as an optimistic scenario.
+\end{enumerate}
+
+\section{Limitations}
+\begin{itemize}
+\item \textbf{Short, exceptional window.} Two years including the 2020 crash and rebound; a historical average is not a forecast.
+\item \textbf{The projection inherits that bias} and would fall sharply with a lower market return.
+\item \textbf{Single-factor CAPM} with a risk-free rate observed on one date, and betas taken from the workbook.
+\item \textbf{Annualisation convention.} Returns compound the daily arithmetic mean while volatility scales with $\sqrt{252}$; this is the
+case-study convention, not the compounded return actually earned.
+\item \textbf{No practical constraints.} Transaction costs, taxes and rebalancing are ignored, and short selling is not allowed.
+\item \textbf{Unstable weights.} Optimal weights depend on means and covariances estimated from 504 observations.
+\end{itemize}
+
+\section*{References}
+\begin{itemize}[leftmargin=*]
+\item Markowitz, H. (1952). Portfolio selection. \textit{The Journal of Finance}, 7(1), 77--91.
+\item Sharpe, W.~F. (1964). Capital asset prices: a theory of market equilibrium under conditions of risk. \textit{The Journal of Finance}, 19(3), 425--442.
+\item Lintner, J. (1965). The valuation of risk assets and the selection of risky investments in stock portfolios and capital budgets. \textit{The Review of Economics and Statistics}, 47(1), 13--37.
+\end{itemize}
+\end{document}

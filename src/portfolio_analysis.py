@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Portfolio analysis: Markowitz, CAPM, CML and wealth projection.
 
